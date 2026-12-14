@@ -1,7 +1,7 @@
-import { createVirtualizer, VirtualItem, VirtualizerOptions } from "@tanstack/solid-virtual"
-import { createUniqueId, mergeProps, createMemo, createSignal, onMount, untrack, createEffect, on, JSX } from "solid-js"
+import { createVirtualizer, type VirtualItem, type VirtualizerOptions } from "./virtualizer"
+import { createUniqueId, merge, createMemo, createSignal, untrack } from "solid-js"
 import { mergeRefs, createGenerateId } from "./utils"
-import { isServer } from "solid-js/web"
+import { isServer, type JSX } from "@solidjs/web"
 
 export type Primitive = string | number | boolean | null | undefined
 export type ObjectWithKey = { [key: string]: any }
@@ -222,7 +222,7 @@ export function createVirtualizedList<T extends Primitive | ObjectWithKey>(args:
   const options: () => VirtualizerOptions<Element, Element> = createMemo(() => {
     const currentArgs = reactiveArgs()
 
-    return mergeProps({
+    return merge(currentArgs, {
       get count() {
         return count()
       },
@@ -290,15 +290,11 @@ export function createVirtualizedList<T extends Primitive | ObjectWithKey>(args:
       isScrollingResetDelay: currentArgs?.isScrollingResetDelay,
       enabled: currentArgs?.enabled,
       isRtl: currentArgs?.isRtl,
-    }, currentArgs)
+    })
   }
   )
 
-  const virtualizer = (createVirtualizer(options()))
-
-  createEffect(on(options, () => {
-    virtualizer.setOptions(options())
-  }, { defer: true }))
+  const virtualizer = createVirtualizer(options)
 
   const rootProps = createMemo(() => {
     const defaultStyle = args.windowScroll
@@ -316,7 +312,7 @@ export function createVirtualizedList<T extends Primitive | ObjectWithKey>(args:
         }
     const horizontalAttr = horizontal() ? "" : undefined
 
-    return mergeProps({
+    return merge({
       id: id(),
       style: defaultStyle,
       "data-horizontal": horizontalAttr,
@@ -341,7 +337,7 @@ export function createVirtualizedList<T extends Primitive | ObjectWithKey>(args:
       width: horizontal() ? `${virtualizer.getTotalSize()}px` : '100%',
     }
 
-    return mergeProps({
+    return merge({
       style: defaultStyle,
       "data-list-container": containerId,
     }, args.containerProps || {})
@@ -430,7 +426,7 @@ export function createVirtualizedList<T extends Primitive | ObjectWithKey>(args:
         const style = createItemStyle()(virtualItem)
 
         const key = determineKey()(itemData, virtualItem.index)
-        const itemProps = mergeProps({
+        const itemProps = merge({
           style,
           'data-list-item': 'true',
           'data-index': virtualItem.index,

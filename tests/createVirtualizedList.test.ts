@@ -1,20 +1,23 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { createRoot, createSignal, createMemo, untrack } from 'solid-js'
+import { createRoot, createSignal, createMemo, untrack, flush } from 'solid-js'
 import { createVirtualizedList } from '../src/createVirtualizedList'
-import { createVirtualizer } from '@tanstack/solid-virtual'
+import { createVirtualizer } from '../src/virtualizer'
 
-// Mock @tanstack/solid-virtual
-vi.mock('@tanstack/solid-virtual', () => ({
-  createVirtualizer: vi.fn((options) => ({
-    getVirtualItems: vi.fn(() => new Array(options?.count).map((_, i) => {
-      return { index: i, start: i * 50, size: 50, key: String(i) }
-    })),
-    getTotalSize: vi.fn(() => 100),
-    measure: vi.fn(),
-    scrollToIndex: vi.fn(),
-    scrollToOffset: vi.fn(),
-    setOptions: vi.fn(),
-  })),
+// Mock ../src/virtualizer
+vi.mock('../src/virtualizer', () => ({
+  createVirtualizer: vi.fn((optionsInput) => {
+    const resolve = () => (typeof optionsInput === 'function' ? optionsInput() : optionsInput)
+    return {
+      getVirtualItems: vi.fn(() => new Array(resolve()?.count).map((_, i) => {
+        return { index: i, start: i * 50, size: 50, key: String(i) }
+      })),
+      getTotalSize: vi.fn(() => 100),
+      measure: vi.fn(),
+      scrollToIndex: vi.fn(),
+      scrollToOffset: vi.fn(),
+      setOptions: vi.fn(),
+    }
+  }),
 }))
 
 vi.mock('solid-js', async () => {
@@ -58,17 +61,21 @@ describe('createVirtualizedList', () => {
   })
 
   it('should handle reactive data updates', () => {
-    createRoot(dispose => {
+    const { vList, setItems, dispose } = createRoot(dispose => {
       const [items, setItems] = createSignal(['Item 1', 'Item 2'])
       const vList = createVirtualizedList({ data: items })
+      return { vList, setItems, dispose }
+    })
 
+    try {
       expect(vList.count).toBe(2)
 
       setItems(['Item 1', 'Item 2', 'Item 3'])
+      flush()
       expect(vList.count).toBe(3)
-
+    } finally {
       dispose()
-    })
+    }
   })
 
   it('should pass correct options to createVirtualizer', () => {
@@ -81,7 +88,13 @@ describe('createVirtualizedList', () => {
         estimateSize: () => 100,
       })
 
-      expect(createVirtualizer).toHaveBeenCalledWith(expect.objectContaining({
+      expect(createVirtualizer).toHaveBeenCalled()
+
+      // Resolve passed options (accessor in Solid 2)
+      const rawArg = vi.mocked(createVirtualizer).mock.calls[0][0]
+      const callArgs = typeof rawArg === 'function' ? rawArg() : rawArg
+
+      expect(callArgs).toEqual(expect.objectContaining({
         count: 2,
         data: expect.any(Function),
         estimateSize: expect.any(Function),
@@ -93,8 +106,6 @@ describe('createVirtualizedList', () => {
       }))
 
       // Check some specific properties
-      // @ts-expect-error
-      const callArgs = (createVirtualizer as jest.Mock).mock.calls[0][0]
       expect(callArgs.initialRect).toEqual({ width: 600, height: 400 })
       expect(callArgs.getItemKey).toBeInstanceOf(Function)
       expect(callArgs.measureElement).toBeInstanceOf(Function)
@@ -110,15 +121,12 @@ describe('createVirtualizedList', () => {
       const vList = createVirtualizedList({ data, determineKey })
 
       // Call createVirtualizer's getItemKey function
-      // @ts-expect-error
-      const createVirtualizerCall = (createVirtualizer as jest.Mock).mock.calls[0][0]
+      const rawArg = vi.mocked(createVirtualizer).mock.calls[0][0]
+      const createVirtualizerCall = typeof rawArg === 'function' ? rawArg() : rawArg
       const resultKey = createVirtualizerCall.getItemKey(0)
 
       expect(resultKey).toBe('a')
-
-      expect(createVirtualizer).toHaveBeenCalledWith(expect.objectContaining({
-        getItemKey: expect.any(Function),
-      }))
+      expect(createVirtualizerCall.getItemKey).toBeInstanceOf(Function)
 
       dispose()
     })
@@ -392,8 +400,8 @@ describe('createVirtualizedList', () => {
           windowScroll: true,
         })
 
-        // @ts-expect-error
-        const createVirtualizerCall = (createVirtualizer as jest.Mock).mock.calls[0][0]
+        const rawArg = vi.mocked(createVirtualizer).mock.calls[0][0]
+        const createVirtualizerCall = typeof rawArg === 'function' ? rawArg() : rawArg
         const scrollElement = createVirtualizerCall.getScrollElement()
 
         // In test environment, document may not be available
@@ -425,49 +433,61 @@ describe('createVirtualizedList', () => {
 
   describe('edge cases and reactivity', () => {
     it('should handle rapid data updates', () => {
-      createRoot(dispose => {
+      const { vList, setItems, dispose } = createRoot(dispose => {
         const [items, setItems] = createSignal(['Item 1'])
         const vList = createVirtualizedList({ data: items })
+        return { vList, setItems, dispose }
+      })
 
+      try {
         expect(vList.count).toBe(1)
 
         // Rapid updates
         setItems(['Item 1', 'Item 2'])
+        flush()
         expect(vList.count).toBe(2)
 
         setItems(['Item 1', 'Item 2', 'Item 3'])
+        flush()
         expect(vList.count).toBe(3)
 
         setItems([])
+        flush()
         expect(vList.count).toBe(0)
 
         setItems(['A', 'B', 'C', 'D', 'E'])
+        flush()
         expect(vList.count).toBe(5)
-
+      } finally {
         dispose()
-      })
+      }
     })
 
     it('should handle data mutations while maintaining reactivity', () => {
-      createRoot(dispose => {
+      const { vList, setItems, dispose } = createRoot(dispose => {
         const [items, setItems] = createSignal([{ id: 1 }, { id: 2 }])
         const vList = createVirtualizedList({
           data: items,
           determineKey: (item) => item.id,
         })
+        return { vList, setItems, dispose }
+      })
 
+      try {
         expect(vList.count).toBe(2)
 
         // Replace entire array
         setItems([{ id: 1 }, { id: 2 }, { id: 3 }])
+        flush()
         expect(vList.count).toBe(3)
 
         // Empty array
         setItems([])
+        flush()
         expect(vList.count).toBe(0)
-
+      } finally {
         dispose()
-      })
+      }
     })
 
     it('should handle changing determineKey function', () => {
@@ -522,23 +542,27 @@ describe('createVirtualizedList', () => {
     })
 
     it('should handle options changes reactively', () => {
-      createRoot(dispose => {
+      const { vList, setItems, dispose } = createRoot(dispose => {
         const [items, setItems] = createSignal(['Item 1', 'Item 2'])
 
         const vList = createVirtualizedList({
           data: items,
         })
+        return { vList, setItems, dispose }
+      })
 
+      try {
         expect(vList).toBeDefined()
 
         // Trigger reactivity by changing data
         setItems(['Item 1', 'Item 2', 'Item 3'])
+        flush()
 
         // Count should update reactively
         expect(vList.count).toBe(3)
-
+      } finally {
         dispose()
-      })
+      }
     })
 
     it('should handle scrollToItem with duplicate keys', () => {
@@ -567,7 +591,7 @@ describe('createVirtualizedList', () => {
     })
 
     it('should maintain reactivity when data function returns different arrays', () => {
-      createRoot(dispose => {
+      const { vList, setSource, dispose } = createRoot(dispose => {
         const [source, setSource] = createSignal<'a' | 'b'>('a')
 
         const data = () => {
@@ -577,17 +601,22 @@ describe('createVirtualizedList', () => {
         }
 
         const vList = createVirtualizedList({ data })
+        return { vList, setSource, dispose }
+      })
 
+      try {
         expect(vList.count).toBe(3)
 
         setSource('b')
+        flush()
         expect(vList.count).toBe(2)
 
         setSource('a')
+        flush()
         expect(vList.count).toBe(3)
-
+      } finally {
         dispose()
-      })
+      }
     })
 
     it('should handle height/width as strings', () => {
@@ -686,20 +715,25 @@ describe('createVirtualizedList', () => {
     })
 
     it('should maintain item count accuracy when data changes from empty', () => {
-      createRoot(dispose => {
+      const { vList, setItems, dispose } = createRoot(dispose => {
         const [items, setItems] = createSignal<string[]>([])
         const vList = createVirtualizedList({ data: items })
+        return { vList, setItems, dispose }
+      })
 
+      try {
         expect(vList.count).toBe(0)
 
         setItems(['Item 1'])
+        flush()
         expect(vList.count).toBe(1)
 
         setItems(['Item 1', 'Item 2', 'Item 3'])
+        flush()
         expect(vList.count).toBe(3)
-
+      } finally {
         dispose()
-      })
+      }
     })
   })
 })

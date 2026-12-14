@@ -1,27 +1,30 @@
 import type { Accessor } from "solid-js";
+import type { JSX } from "@solidjs/web";
 
-/**
- * Chain multiple callback functions together
- * @internal
- */
-function chain<Args extends [] | any[]>(
-  callbacks: Array<((...args: Args) => any) | undefined>
-): (...args: Args) => void {
-  return (...args) => {
-    for (const callback of callbacks) {
-      callback && callback(...args);
+type RefInput<T> = JSX.Ref<T> | ((el: T) => void) | T | null | undefined | false;
+
+function invokeRef<T>(ref: RefInput<T>, el: T): void {
+  if (!ref) return;
+  if (typeof ref === "function") {
+    (ref as (el: T) => void)(el);
+  } else if (Array.isArray(ref)) {
+    for (const item of ref) {
+      invokeRef(item as RefInput<T>, el);
     }
-  };
+  }
 }
 
 /**
- * Merge multiple refs into a single ref callback
- * Simplified from @solid-primitives/refs
+ * Merge multiple refs (including Solid 2.0 ref arrays) into a single ref callback
  */
 export function mergeRefs<T>(
-  ...refs: Array<T | ((el: T) => void) | undefined>
+  ...refs: Array<RefInput<T>>
 ): (el: T) => void {
-  return chain(refs as Array<((el: T) => void) | undefined>);
+  return (el: T) => {
+    for (const ref of refs) {
+      invokeRef(ref, el);
+    }
+  };
 }
 
 /**

@@ -61,6 +61,8 @@ export { createVirtualizedList } from './createVirtualizedList';
  * ```
  */
 export { VirtualizedList } from './VirtualizedList'
+export { createVirtualizer, createWindowVirtualizer } from './virtualizer'
+export type { VirtualItem, Virtualizer, VirtualizerOptions } from './virtualizer'
 
 import createVirtualizedList from './createVirtualizedList';
 import { VirtualizedList } from './VirtualizedList'

@@ -15,11 +15,13 @@
     "noFallthroughCasesInSwitch": true,
     "moduleResolution": "bundler",
     "jsx": "preserve",
-    "jsxImportSource": "solid-js",
+    "jsxImportSource": "@solidjs/web",
     "esModuleInterop": true,
     "target": "es2018",
     "useDefineForClassFields": false,
     "declarationMap": true,
-    "allowUnusedLabels": true
+    "allowUnusedLabels": true,
+    "skipLibCheck": true,
+    "typeRoots": ["./node_modules/@types"]
   }
 }

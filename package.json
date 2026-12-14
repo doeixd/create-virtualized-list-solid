@@ -6,7 +6,7 @@
     "src"
   ],
   "engines": {
-    "node": ">=16"
+    "node": ">=22"
   },
   "license": "MIT",
   "keywords": [
@@ -21,19 +21,22 @@
     "pridepack"
   ],
   "devDependencies": {
-    "@types/node": "^20.14.9",
-    "jsdom": "^25.0.0",
-    "pridepack": "2.6.1",
-    "solid-js": "^1.8.22",
+    "@solidjs/babel-plugin": "^2.0.4",
+    "@solidjs/vite-plugin": "^3.0.1",
+    "@solidjs/web": "^2.0.5",
+    "@types/node": "^26.6.12",
+    "jsdom": "^31.3.0",
+    "pridepack": "^2.6.4",
+    "solid-js": "^2.0.5",
     "standard-version": "^9.5.0",
-    "tslib": "^2.6.3",
-    "typescript": "^5.5.3",
-    "vite-plugin-solid": "^2.10.2",
-    "vitest": "^2.0.5"
+    "tslib": "^2.9.1",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.3",
+    "vitest": "^5.1.2"
   },
   "peerDependencies": {
-    "@tanstack/solid-virtual": "^3.13.13",
-    "solid-js": "^1.8"
+    "@solidjs/web": "^2.0.0",
+    "solid-js": "^2.0.0"
   },
   "scripts": {
     "release2": "npm run release:patch",
@@ -64,19 +67,21 @@
   "publishConfig": {
     "access": "public"
   },
-  "dependencies": {},
+  "dependencies": {
+    "@tanstack/virtual-core": "^3.21.0"
+  },
   "types": "./dist/types/index.d.ts",
   "main": "./dist/cjs/production/index.jsx",
   "module": "./dist/esm/production/index.jsx",
   "exports": {
     ".": {
+      "types": "./dist/types/index.d.ts",
       "development": {
         "require": "./dist/cjs/development/index.jsx",
         "import": "./dist/esm/development/index.jsx"
       },
       "require": "./dist/cjs/production/index.jsx",
-      "import": "./dist/esm/production/index.jsx",
-      "types": "./dist/types/index.d.ts"
+      "import": "./dist/esm/production/index.jsx"
     }
   },
   "typesVersions": {

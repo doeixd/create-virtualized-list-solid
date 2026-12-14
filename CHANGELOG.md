@@ -2,6 +2,24 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [2.0.0](https://github.com/doeixd/create-virtualized-list-solid/compare/v1.4.0...v2.0.0) (2026-12-14)
+
+### ⚠ BREAKING CHANGES
+
+* Upgraded to **SolidJS 2.0** (`solid-js` `^2.0.0` and `@solidjs/web` `^2.0.0` peer dependencies).
+* Replaced `@tanstack/solid-virtual` peer dependency with a built-in Solid 2.0 adapter over `@tanstack/virtual-core` (`createVirtualizer` and `createWindowVirtualizer` are now also exported directly).
+* Updated minimum Node.js engine requirement to `>=22`.
+
+### Features
+
+* Added native Solid 2.0 virtualizer adapter (`src/virtualizer.ts`) using `createStore`, `reconcile`, `onSettled`, and split `createEffect`.
+* Migrated `createVirtualizedList`, `VirtualizedList`, and `mergeRefs` to Solid 2.0 APIs (`@solidjs/web`, `merge`, `omit`, Solid 2.0 `JSX.Ref` arrays).
+
+### Chores
+
+* Updated dev tooling to `@solidjs/vite-plugin`, `@solidjs/babel-plugin`, `vite@8`, `vitest@5`, `jsdom@31`, `typescript@5.9`, and `pridepack@2.6.4`.
+* Fixed `package.json` `exports` condition ordering (`"types"` first) and updated CI workflow to Node 22.
+
 ## [1.3.0](https://github.com/doeixd/create-virtualized-list-solid/compare/v1.2.2...v1.3.0) (2024-09-05)
 
 

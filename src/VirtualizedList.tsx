@@ -1,6 +1,6 @@
-import { Component, JSX, For, createMemo, splitProps, Show } from 'solid-js';
+import { For, Show, merge, omit } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import { createVirtualizedList, VirtualizedListArgs, VirtualItemWithExtras, ObjectWithKey, Primitive } from './createVirtualizedList';
-import { mergeProps } from 'solid-js';
 
 /**
  * A function type for rendering individual items in the virtualized list.
@@ -91,38 +91,42 @@ const defaultProps = {
  * />
  */
 export function VirtualizedList<T extends Primitive | ObjectWithKey>(userProps: VirtualizedListProps<T>): JSX.Element {
-  const props = mergeProps(defaultProps, userProps);
-  const [local, virtualListProps] = splitProps(props, ['data', 'renderItem', 'height', 'width', 'className', 'style', 'fallback', 'loading', 'loadingFallback']);
+  const props = merge(defaultProps, userProps);
+  const virtualListProps = omit(props, 'data', 'renderItem', 'height', 'width', 'className', 'style', 'fallback', 'loading', 'loadingFallback');
 
   // Call hook at top level - pass reactive accessors for reactivity
-  const virtualList = createVirtualizedList<T>({
-    ...virtualListProps,
-    data: () => local.data,
-    height: local.height,
-    width: local.width,
-  });
+  const virtualList = createVirtualizedList<T>(
+    merge(virtualListProps, {
+      data: () => props.data,
+      get height() {
+        return props.height;
+      },
+      get width() {
+        return props.width;
+      },
+    }) as VirtualizedListArgs<T>
+  );
 
   return (
     <Show
-      when={!local.loading}
-      fallback={local.loadingFallback || <div>Loading...</div>}
+      when={!props.loading}
+      fallback={props.loadingFallback || <div>Loading...</div>}
     >
       <Show
-        when={local.data.length > 0}
-        fallback={local.fallback || <div>No items</div>}
+        when={props.data.length > 0}
+        fallback={props.fallback || <div>No items</div>}
       >
         <div
           {...virtualList.root}
-          style={mergeProps(
-            virtualList.root.style,
-            local.style
-          ) as any}
-          class={local.className}
+          style={(props.style
+            ? merge(virtualList.root.style, props.style)
+            : virtualList.root.style) as any}
+          class={props.className}
         >
           <div {...virtualList.container as any}>
             <For each={virtualList.item}>
               {virtualList.items((itemData) => (
-                local.renderItem({
+                props.renderItem({
                   item: itemData.data,
                   virtualItem: itemData.virtualItem,
                 })

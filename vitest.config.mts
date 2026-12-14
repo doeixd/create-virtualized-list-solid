@@ -1,17 +1,16 @@
 import { defineConfig } from 'vitest/config'
-import solidPlugin from 'vite-plugin-solid'
+import solidPlugin from '@solidjs/vite-plugin'
 
 export default defineConfig({
   plugins: [solidPlugin()],
   test: {
     environment: 'jsdom',
-    testTransformMode: {
-      web: ['/\.[jt]sx?$/'],
-    },
     // solid needs to be inline to work around
     // a resolution issue in vitest:
-    deps: {
-      inline: [/solid-js/],
+    server: {
+      deps: {
+        inline: [/solid-js/, /@solidjs/],
+      },
     },
     // if you have few tests, try commenting one
     // or both out to improve performance:
