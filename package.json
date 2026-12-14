@@ -1,6 +1,6 @@
 {
   "name": "@doeixd/create-virtualized-list-solid",
-  "version": "1.4.0",
+  "version": "2.0.0",
   "files": [
     "dist",
     "src"
